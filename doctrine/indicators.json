@@ -1,0 +1,44 @@
+{
+ "program": "temper",
+ "version": "0.1",
+ "note": "Thresholds PROPOSED 25 Nov 2026, not yet adopted; until they are, they are provisional and the page says so. An item that meets one is tier anomaly with a baseline_ref (temper/feed.py rule(); check recomputes it). No warning problem yet, so no item carries an indicator_id.",
+ "warning_problems": [],
+ "indicators": [
+  {
+   "id": "TP-IND-1",
+   "text": "A country's share of news articles reporting protest is unusual against its own previous 12 weeks.",
+   "series": "gdelt_protest_share_per_country",
+   "rule": "proposed 25 Nov 2026: at least 25 distinct articles with a protest event (CAMEO root 14) placed in the country in 7 days, and the protest share of the country's GDELT articles at least twice its share over the 84 days before (at least 56 of those days read)",
+   "gentry": {
+    "predictive": false,
+    "diagnostic": true,
+    "unambiguous": true,
+    "collectable": true
+   }
+  },
+  {
+   "id": "TP-IND-2",
+   "text": "Readers' attention to a country's English Wikipedia article is unusual against its own previous 8 weeks.",
+   "series": "wikipedia_views_per_country_article",
+   "rule": "proposed 25 Nov 2026: at least 20,000 views (agent user) in 7 days and at least 2.5 times the mean week of the 8 weeks before",
+   "gentry": {
+    "predictive": true,
+    "diagnostic": false,
+    "unambiguous": true,
+    "collectable": true
+   }
+  },
+  {
+   "id": "TP-IND-3",
+   "text": "The number of people displaced from a country, abroad or inside it, rose sharply on the year before.",
+   "series": "unhcr_population_by_origin",
+   "rule": "proposed 25 Nov 2026: displaced abroad (refugees, asylum-seekers and others in need of international protection) or IDPs of concern to UNHCR at least 25% and at least 50,000 people above the year before",
+   "gentry": {
+    "predictive": false,
+    "diagnostic": true,
+    "unambiguous": true,
+    "collectable": true
+   }
+  }
+ ]
+}

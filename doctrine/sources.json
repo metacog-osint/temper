@@ -1,0 +1,89 @@
+{
+ "program": "temper",
+ "version": "0.1",
+ "sources": [
+  {
+   "id": "gdelt-events-1-daily",
+   "name": "GDELT Event Database 1.0 daily export (data.gdeltproject.org/events/YYYYMMDD.export.CSV.zip)",
+   "url": "https://www.gdeltproject.org/",
+   "licence": "GDELT terms (gdeltproject.org/about.html, read 25 Nov 2026): all datasets available for unlimited and unrestricted use, academic, commercial or governmental, without fee; redistribution allowed; any use must cite the GDELT Project with a link. Published: counts per country and place names with GDELT's coordinates; no article links",
+   "use": "ingest",
+   "grade": "C3",
+   "independence_group": "gdelt"
+  },
+  {
+   "id": "wikimedia-pageviews",
+   "name": "Wikimedia Analytics API, per-article daily page views, English Wikipedia, agent user",
+   "url": "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html",
+   "licence": "CC0 1.0 (Wikimedia Analytics API access policy, read 25 Nov 2026); a User-Agent with contact information is required and requests go one at a time",
+   "use": "ingest",
+   "grade": "A1",
+   "independence_group": "wikimedia"
+  },
+  {
+   "id": "unhcr-population",
+   "name": "UNHCR Refugee Population Statistics Database, api.unhcr.org/population/v1/population (by country of origin)",
+   "url": "https://www.unhcr.org/refugee-statistics/",
+   "licence": "CC BY 4.0 (unhcr.org/terms-use-datasets, read 25 Nov 2026): credit 'UNHCR Refugee Population Statistics Database' and link the terms; third-party data inside UNHCR's databases may not be reused without the provider's consent, so the idmc endpoint is not read",
+   "use": "ingest",
+   "grade": "A2",
+   "independence_group": "unhcr"
+  },
+  {
+   "id": "cpj",
+   "name": "Committee to Protect Journalists database and API",
+   "url": "https://cpj.org/data/",
+   "licence": "CC BY-NC-ND 4.0; the API has been unavailable since 23 Apr 2024 (read 25 Nov 2026). No-derivatives makes Temper's counts a question for CPJ: ask before use",
+   "use": "link"
+  },
+  {
+   "id": "rsf-index",
+   "name": "RSF World Press Freedom Index",
+   "url": "https://rsf.org/en/gcu",
+   "licence": "RSF's terms forbid any reproduction without RSF's explicit prior consent (read 25 Nov 2026): not used without permission",
+   "use": "link"
+  },
+  {
+   "id": "freedom-house",
+   "name": "Freedom House scores (Freedom in the World, Freedom on the Net)",
+   "url": "https://freedomhouse.org/about-us/content-permissions/",
+   "licence": "Non-commercial use permitted with author, title, copyright notice and date (read 25 Nov 2026); no data-file terms; to be confirmed before use",
+   "use": "link"
+  },
+  {
+   "id": "civicus-monitor",
+   "name": "CIVICUS Monitor civic space ratings",
+   "url": "https://monitor.civicus.org/",
+   "licence": "Site footer says CC BY-SA 4.0 but not whether it covers the ratings data (read 25 Nov 2026); ask before use",
+   "use": "link"
+  },
+  {
+   "id": "vdem",
+   "name": "V-Dem dataset (freedom of expression and civil society indices)",
+   "url": "https://v-dem.net/data/the-v-dem-dataset/",
+   "licence": "CC BY-SA 4.0 (read 25 Nov 2026); yearly; not read in this version (bulk download, ShareAlike on derived tables)",
+   "use": "link"
+  },
+  {
+   "id": "acled",
+   "name": "ACLED protests and riots",
+   "url": "https://acleddata.com/eula",
+   "licence": "Account needed (API from the Research tier); non-commercial; outputs must be transformative; no direct access to the content (read 25 Nov 2026): not used",
+   "use": "link"
+  },
+  {
+   "id": "iom-dtm",
+   "name": "IOM Displacement Tracking Matrix",
+   "url": "https://dtm.iom.int/terms-and-conditions",
+   "licence": "API needs a personal subscription key; no data licence found (Relief records terms forbidding redistribution): not used",
+   "use": "link"
+  },
+  {
+   "id": "idmc",
+   "name": "IDMC internal displacement updates",
+   "url": "https://www.internal-displacement.org/",
+   "licence": "API account needed; licence not confirmed (terms page empty, read 25 Nov 2026): not used",
+   "use": "link"
+  }
+ ]
+}

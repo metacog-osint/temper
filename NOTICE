@@ -1,0 +1,21 @@
+Temper: Copyright © 2026 Thomas Brummer, The Intelligence Company.
+The code is licensed under the GNU Affero General Public License v3.0 (LICENSE).
+
+Third-party and shared files in this repository keep their own licences:
+
+- doctrine/kit/        The Intelligence Company doctrine kit, MIT (doctrine/kit/LICENSE)
+- tic-*.js, tic-*.css in site_src/
+  The Intelligence Company's shared site scripts (tic-fold, tic-nav, tic-tabs, tic-time), MIT.
+  Canonical copies: site/shared/ in github.com/metacog-osint/theintelligence-company.
+- temper/fips_iso.json FIPS 10-4 to ISO 3166 table, from More Context's catalog (Natural Earth, public domain).
+
+Data keeps its sources' terms (doctrine/sources.json), credited on the site:
+
+- The GDELT Project, Event Database 1.0 daily files. Unlimited use and redistribution with a citation and a link:
+  "This product uses data from the GDELT Project, https://www.gdeltproject.org/". Temper publishes counts and
+  place names only, never GDELT's article links.
+- Wikimedia Foundation, Analytics API page views. CC0 1.0.
+- UNHCR Refugee Population Statistics Database, https://www.unhcr.org/refugee-statistics/. CC BY 4.0
+  (https://www.unhcr.org/terms-use-datasets). Year-on-year changes are added by Temper.
+
+Temper's own feed text is CC BY 4.0.

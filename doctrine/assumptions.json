@@ -1,0 +1,36 @@
+{
+ "program": "temper",
+ "version": "0.1",
+ "assumptions": [
+  {
+   "id": "TP-ASM-1",
+   "assumption": "Watchfloor owns GDELT's Events 2.0 raw 15-minute files. Temper reads GDELT's separate 1.0 daily export of the same coded events, because one file a day is enough for weekly counts. Whether Temper should read Watchfloor's copy instead, or Watchfloor publish protest counts, is an open question.",
+   "status": "strained",
+   "test": "Untestable by Temper; listed with the registry change."
+  },
+  {
+   "id": "TP-ASM-2",
+   "assumption": "GDELT's machine coding of protest (CAMEO root 14) is noisy but its errors are stable from week to week in a country, so a change in a country's protest share against its own past says more than the raw count.",
+   "status": "holds",
+   "test": "Compare TP-IND-1 hits with protests that the press reported widely, each month. Not yet run."
+  },
+  {
+   "id": "TP-ASM-3",
+   "assumption": "English Wikipedia views measure attention from English-language readers; a rise has any cause (elections, disasters, sport, a film), not only unrest.",
+   "status": "holds",
+   "test": "Stated on every attention item and on the page."
+  },
+  {
+   "id": "TP-ASM-4",
+   "assumption": "UNHCR's yearly figures by country of origin are comparable year to year once refugees, asylum-seekers and other people in need of international protection are summed (UNHCR moved many people between those categories from 2022).",
+   "status": "holds",
+   "test": "Each item shows the parts beside the sum; review the largest changes when UNHCR publishes each June."
+  },
+  {
+   "id": "TP-ASM-5",
+   "assumption": "No open source for press freedom or civil-society pressure could be read without permission or a key in this version, so Temper v1 does not measure them.",
+   "status": "holds",
+   "test": "Reread CPJ's API status and the CIVICUS and Freedom House terms at each review."
+  }
+ ]
+}

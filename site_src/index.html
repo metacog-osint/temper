@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cpath d='M6 22 L11 14 L15 19 L20 9 L26 17' fill='none' stroke='%23e3a83b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Temper: unrest, attention and displacement</title>
+<meta name="description" content="Where protest reporting, public attention and displacement are unusual for the place: GDELT's coded protest events, English Wikipedia page views and UNHCR's displacement figures, each against the country's own past.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tic-time.css">
+<link rel="stylesheet" href="tic-nav.css">
+<link rel="stylesheet" href="tic-tabs.css">
+<link rel="stylesheet" href="tic-fold.css">
+<link rel="alternate" type="application/geo+json" title="Temper feed (GeoJSON)" href="data/feed.geojson">
+<script src="tic-time.js"></script>
+<script src="tic-nav.js" defer data-current="temper"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand"><strong>Temper</strong><span class="muted">The Intelligence Company</span></div>
+    <nav class="top-nav" aria-label="Data and method">
+      <a href="#method">Method</a>
+      <span id="time-settings"></span>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <noscript><p class="noscript">This page needs JavaScript to draw its tables. The feed and source code below work without it.</p></noscript>
+  <section class="hero">
+    <h1>Where protest reporting, public attention and displacement are unusual for the place.</h1>
+    <p class="lede">Three measures for each country, each against its own past: how much of its news GDELT codes as
+      protest, how many people read its English Wikipedia article, and how many of its people UNHCR counts as
+      displaced.</p>
+    <p class="small muted caveat">"Unusual" here means unusual against the place's own past, never a warning. A count
+      of articles measures reporting, not the size of a protest; page views measure attention of any cause.
+      <a href="doctrine/method.md">How Temper reads them</a>.</p>
+    <p class="small provisional">First version. The thresholds that mark a row unusual (TP-IND-1 to TP-IND-3) are
+      proposals, not yet set. Press freedom and civil-society pressure are not measured yet: every source checked
+      needs its publisher's permission or a key.</p>
+    <details class="terms" id="terms">
+      <summary>Terms on this page</summary>
+      <dl>
+        <dt>GDELT, CAMEO</dt><dd>The GDELT Project machine-reads world news and codes the events it describes with
+          CAMEO, a scheme for political events. Root code 14 is protest: 141 demonstrate or rally, 142 hunger strike,
+          143 strike or boycott, 144 obstruct or blockade, 145 violent protest or riot.</dd>
+        <dt>Protest share</dt><dd>Of the articles GDELT placed an event in the country, the share with a protest
+          event. Compared with the country's share over the 12 weeks before, so a week in which a country is simply
+          in the news more does not count as protest.</dd>
+        <dt>Lead</dt><dd>The protest is in the article's opening paragraph (GDELT's IsRootEvent).</dd>
+        <dt>Page views</dt><dd>Views of the country's English Wikipedia article by readers, with known crawlers left
+          out, as the Wikimedia Foundation counts them.</dd>
+        <dt>UNHCR, displaced abroad, IDPs</dt><dd>The UN Refugee Agency. Displaced abroad sums refugees,
+          asylum-seekers and other people in need of international protection from the country; IDPs are people
+          displaced inside it whom UNHCR protects or assists.</dd>
+        <dt>TP-IND-1 to TP-IND-3</dt><dd>Temper's three indicators, one per tab: protest share (1), attention (2) and
+          displacement (3).</dd>
+      </dl>
+    </details>
+    <p class="small muted" id="asof" aria-live="polite">Loading…</p>
+    <div class="tiles" id="tiles" aria-live="polite"></div>
+  </section>
+
+  <div data-tic-tabs>
+  <div id="sec-protest" data-tab-label="Protest">
+  <section class="card" aria-labelledby="pr-h">
+    <div class="card-head"><h2 id="pr-h">Protest reporting, last 7 days</h2>
+      <p class="muted small" id="pr-note">Countries with at least 10 articles in which GDELT coded a protest event
+        placed there, most unusual first. The share is of the country's articles with any event placed there, against
+        its share over the 12 weeks before. At least 25 articles and at least twice the usual share is marked unusual
+        (TP-IND-1). Counts of articles, not of protests or protesters; GDELT's coding is noisy.</p></div>
+    <div class="filters">
+      <label>Search <input id="f-pr" type="search" placeholder="country or place"></label>
+      <span class="small muted" id="f-pr-count"></span>
+    </div>
+    <div class="scroll"><table id="protest" data-tic-fold></table></div>
+  </section>
+  </div>
+  <div id="sec-attention" data-tab-label="Attention">
+  <section class="card" aria-labelledby="at-h">
+    <div class="card-head"><h2 id="at-h">Attention: English Wikipedia views, last 7 days</h2>
+      <p class="muted small">Countries whose article drew at least 1.5 times its mean week of the 8 weeks before and
+        at least 10,000 views, highest multiple first. At least 2.5 times and 20,000 views is marked unusual
+        (TP-IND-2). Attention has any cause: an election, a disaster, a match.</p></div>
+    <div class="scroll"><table id="attention" data-tic-fold></table></div>
+  </section>
+  </div>
+  <div id="sec-displacement" data-tab-label="Displacement">
+  <section class="card" aria-labelledby="di-h">
+    <div class="card-head"><h2 id="di-h" >Displacement by country of origin</h2>
+      <p class="muted small" id="di-note">UNHCR's end-year figures for each country with at least 10,000 people displaced
+        abroad or inside it, largest first, against the year before. At least 25% and 50,000 people more is marked
+        unusual (TP-IND-3). Source: UNHCR Refugee Population Statistics Database, CC BY 4.0; changes added by
+        Temper.</p></div>
+    <div class="scroll"><table id="displacement" data-tic-fold data-tic-fold-find></table></div>
+  </section>
+  </div>
+  <div id="sec-method" data-tab-label="Method">
+  <section class="card" id="method" aria-labelledby="me-h">
+    <div class="card-head"><h2 id="me-h">Method and licences</h2></div>
+    <div class="prose">
+      <p>Measurements only: no probability, no warning. Full method: <a href="doctrine/method.md">method.md</a>.</p>
+      <h3>Sources and their terms</h3>
+      <div class="scroll"><table class="plain">
+        <thead><tr><th scope="col">Publisher</th><th scope="col">Read how</th><th scope="col">Terms</th></tr></thead>
+        <tbody>
+          <tr><td>The GDELT Project</td><td>The Event Database 1.0 daily export files: protest events (CAMEO 14) and all
+            events, counted by country</td><td>Unlimited use and redistribution with a citation and a link to
+            <a href="https://www.gdeltproject.org/" rel="noopener">gdeltproject.org</a>. Counts and place names only;
+            no article links</td></tr>
+          <tr><td>Wikimedia Foundation</td><td>The Analytics API: daily views of each country's English Wikipedia
+            article, readers only</td><td>CC0 1.0</td></tr>
+          <tr><td>UNHCR</td><td>The Refugee Population Statistics API: people displaced, by country of origin, latest
+            year and the year before</td><td>CC BY 4.0 (<a href="https://www.unhcr.org/terms-use-datasets" rel="noopener">terms</a>).
+            Source: UNHCR Refugee Population Statistics Database</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">Not read: CPJ (API unavailable, no-derivatives licence), RSF's index (no reproduction without
+        consent), Freedom House and CIVICUS (terms to confirm), V-Dem (yearly, ShareAlike), ACLED (account and
+        licence terms), IOM DTM and IDMC (keys, no licence found).</p>
+      <h3>Collection</h3>
+      <div id="lanes"></div>
+    </div>
+  </section>
+  </div>
+  </div>
+</main>
+
+<footer class="wrap foot small muted">
+  <p>Temper, The Intelligence Company. Public information only, non-commercial. Not affiliated with the GDELT Project,
+    the Wikimedia Foundation or UNHCR.</p>
+  <nav class="tic-data" aria-label="Data and downloads"><span class="tic-data-k">Data and downloads</span>
+    <a href="data/feed.geojson">Feed (GeoJSON)</a>
+    <a href="https://github.com/metacog-osint/temper">Source code</a></nav>
+</footer>
+<script src="tic-tabs.js"></script>
+<script src="tic-fold.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

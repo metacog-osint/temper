@@ -1,0 +1,75 @@
+{
+ "program": "temper",
+ "version": "0.1",
+ "review_by": "2027-02-25",
+ "requirements": [
+  {
+   "id": "TP-REQ-1",
+   "type": "standing",
+   "question": "Where is public unrest, displacement or a sudden surge of public attention unusual for the place, against its own past?"
+  },
+  {
+   "id": "TP-PIR-1",
+   "type": "pir",
+   "parent": "TP-REQ-1",
+   "question": "Where is protest being reported, how much, and of what kind (demonstrations, strikes, blockades, riots)?",
+   "series": [
+    "gdelt_protest_articles_per_country"
+   ]
+  },
+  {
+   "id": "TP-EEI-1",
+   "type": "eei",
+   "parent": "TP-PIR-1",
+   "question": "Is a country's share of news coverage about protest this week unusual against its own previous 12 weeks?",
+   "series": [
+    "gdelt_protest_share_per_country"
+   ]
+  },
+  {
+   "id": "TP-PIR-2",
+   "type": "pir",
+   "parent": "TP-REQ-1",
+   "question": "Which countries are drawing unusual public attention?",
+   "series": [
+    "wikipedia_views_per_country_article"
+   ]
+  },
+  {
+   "id": "TP-EEI-2",
+   "type": "eei",
+   "parent": "TP-PIR-2",
+   "question": "Are this week's views of a country's English Wikipedia article unusual against its previous 8 weeks?",
+   "series": [
+    "wikipedia_views_per_country_article"
+   ]
+  },
+  {
+   "id": "TP-PIR-3",
+   "type": "pir",
+   "parent": "TP-REQ-1",
+   "question": "How many people from each country are displaced abroad or inside it, as UNHCR counts them?",
+   "series": [
+    "unhcr_population_by_origin"
+   ]
+  },
+  {
+   "id": "TP-EEI-3",
+   "type": "eei",
+   "parent": "TP-PIR-3",
+   "question": "Did a country's displaced population rise sharply against the year before?",
+   "series": [
+    "unhcr_population_by_origin"
+   ]
+  },
+  {
+   "id": "TP-PIR-4",
+   "type": "pir",
+   "parent": "TP-REQ-1",
+   "question": "Where are journalists and civil society under pressure? (Not collected in this version: every source checked needs permission or has no open access; see sources.json.)",
+   "series": [
+    "press_freedom_not_collected"
+   ]
+  }
+ ]
+}
