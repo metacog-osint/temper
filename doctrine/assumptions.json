@@ -28,9 +28,15 @@
   },
   {
    "id": "TP-ASM-5",
-   "assumption": "No open source for press freedom or civil-society pressure could be read without permission or a key in this version, so Temper v1 does not measure them.",
+   "assumption": "No open source for civil-society pressure could be read without permission or a key in this version, so Temper does not measure it. Press freedom is read from RSF's index (TP-ASM-6).",
    "status": "holds",
    "test": "Reread CPJ's API status and the CIVICUS and Freedom House terms at each review."
+  },
+  {
+   "id": "TP-ASM-6",
+   "assumption": "RSF's index terms allow sharing its figures unchanged with credit for non-commercial use, and showing each score, rank and RSF's own change exactly as in its CSV is not an adaptation.",
+   "status": "holds",
+   "test": "Reread the terms block on RSF's methodology page when each edition comes out; `check` fails a feed whose press-freedom figures differ from the record or that lacks the credit."
   }
  ]
 }

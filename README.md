@@ -9,9 +9,10 @@ https://temper.theintelligence.company.
 | `gdelt` | GDELT Event Database 1.0 daily export | Share of a country's articles with a CAMEO 14 protest event, 7 days against the 12 weeks before | TP-IND-1: ≥25 protest articles and ≥2× the usual share |
 | `wiki` | Wikimedia Analytics API, English Wikipedia, readers only | Views of the country's article, 7 days against the mean week of the 8 before | TP-IND-2: ≥2.5× and ≥20,000 views |
 | `unhcr` | UNHCR Refugee Population Statistics API | Displaced abroad (refugees + asylum-seekers + other in need of international protection) and IDPs, by origin, latest year against the year before | TP-IND-3: ≥25% and ≥50,000 more |
+| `rsf` | RSF World Press Freedom Index, yearly CSV | RSF's score, rank and change from the edition before, shown unchanged and credited "Reporters Without Borders / RSForg" (non-commercial, no modification) | none: always routine |
 
-Press freedom (TP-PIR-4) and civil-society pressure are **not collected**: every source checked needs permission or a
-key (doctrine/sources.json lists each with its terms). The thresholds above are proposals, not yet adopted.
+Press freedom (TP-PIR-4) is RSF's own index, unchanged. Civil-society pressure is **not collected**: every source
+checked needs permission or a key (doctrine/sources.json lists each with its terms). The thresholds above are proposals, not yet adopted.
 
 ## Run it
 

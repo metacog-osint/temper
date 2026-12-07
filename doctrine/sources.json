@@ -1,6 +1,6 @@
 {
  "program": "temper",
- "version": "0.1",
+ "version": "0.2",
  "sources": [
   {
    "id": "gdelt-events-1-daily",
@@ -38,10 +38,12 @@
   },
   {
    "id": "rsf-index",
-   "name": "RSF World Press Freedom Index",
-   "url": "https://rsf.org/en/gcu",
-   "licence": "RSF's terms forbid any reproduction without RSF's explicit prior consent (read 25 Nov 2026): not used without permission",
-   "use": "link"
+   "name": "RSF World Press Freedom Index, yearly CSV (rsf.org/sites/default/files/import_classement/YYYY.csv)",
+   "url": "https://rsf.org/en/methodology-used-compiling-world-press-freedom-index-2026",
+   "licence": "RSF's terms of use for the index (block headed 'Terms of Use - Creative Commons - BY-NC - No Commercial Use' at the foot of the methodology page, read 6 and 7 Dec 2026): 'You are authorised to share - copy, distribute, and communicate the content by any means and in any format.' 'You are not authorised to make any commercial use of this content, in whole or in part.' 'Any use of the available content must credit “Reporters Without Borders / RSForg.”' 'This content may not be modified, transformed, or adapted without explicit prior consent from RSF.' The heading says BY-NC and the text says Attribution - No Derivatives; both are applied. RSF's general site conditions (rsf.org/en/gcu, read 7 Dec 2026) forbid reproducing the site without consent; the index's own terms are the ones read as covering the index. Published: RSF's score, rank and change exactly as in the CSV, credited, on a non-commercial site; no ranking, rescaling, threshold or composite",
+   "use": "ingest",
+   "grade": "B2",
+   "independence_group": "rsf"
   },
   {
    "id": "freedom-house",
