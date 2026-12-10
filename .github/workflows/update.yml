@@ -95,3 +95,5 @@ jobs:
           fi
           npx --yes wrangler@4.151.3 pages deploy site --project-name "$PROJECT" --branch main \
             --commit-hash "$GITHUB_SHA" --commit-message "update $GITHUB_SHA" --commit-dirty=true
+      - name: Fail when a lane has served its last good copy for over a day
+        run: python tools/temper.py stale
