@@ -8,6 +8,9 @@ Three lanes, one item per country per lane, kind "observation":
   "assessed" (Temper's sum of Wikimedia's own counts), source grade A1.
 - unhcr: UNHCR's count of people displaced abroad from the country, and of IDPs of concern to UNHCR, at the end of
   the latest year, against the year before. "reported" (UNHCR's own figures), grade A2.
+- rsf: Reporters Without Borders' World Press Freedom Index score, rank and RSF's own change from the edition
+  before, shown unchanged and credited, "reported", grade B2. Always tier routine: RSF's terms bar adapting the
+  index, so Temper computes no threshold, ranking or composite from it.
 
 No probability is stated. Tier is "routine" unless an indicator's threshold is met, then "anomaly": unusual for
 that place against its own past, never a warning. The thresholds are proposals (25 Nov 2026), not yet adopted:
@@ -15,7 +18,7 @@ that place against its own past, never a warning. The thresholds are proposals (
   twice its share over the 12 weeks before (at least 56 of those days read).
 - TP-IND-2: at least 20,000 article views in 7 days and at least 2.5 times the mean week of the 8 weeks before.
 - TP-IND-3: displaced abroad, or IDPs, at least 25% and at least 50,000 people above the year before.
-`rule()` is the one statement of all three; the build and `check` both call it.
+`rule()` is the one statement of all three (the rsf lane has none); the build and `check` both call it.
 """
 from __future__ import annotations
 
@@ -27,12 +30,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 from tic_doctrine import CONTRACT, __version__ as KIT_VERSION  # noqa: E402
 
-from . import gdelt, places, unhcr, wiki  # noqa: E402
+from . import gdelt, places, rsf, unhcr, wiki  # noqa: E402
 
 PROGRAM = "temper"
 NAME = "Temper"
 SITE = "https://temper.theintelligence.company"  # planned address; no DNS or Pages project yet
-METHOD = "temper-0.1"
+METHOD = "temper-0.2"
 LANGUAGE_KEY = "https://github.com/metacog-osint/tic-doctrine/blob/main/docs/language-key.md"
 CONTRACT_REV = "2.1"
 
@@ -57,15 +60,27 @@ SOURCES = {
               "descriptor": "UNHCR's end-year count of refugees, asylum-seekers and other people in need of "
                             "international protection from each country of origin, and of internally displaced "
                             "people of concern to UNHCR."},
+    "rsf": {"id": "rsf-index", "publisher": "Reporters Without Borders (RSF), World Press Freedom Index",
+            "licence": "RSF's terms of use for the index: share in any format with the credit 'Reporters Without "
+                       "Borders / RSForg'; no commercial use; no modification, transformation or adaptation without "
+                       "RSF's consent. Shown unchanged.",
+            "licence_url": rsf.TERMS_URL,
+            "independence_group": "rsf", "source_type": "index (NGO expert survey and abuse tally)",
+            "descriptor": "RSF's yearly score (0 to 100, higher is freer) and rank of each country's press freedom, "
+                          "from its survey of journalists, academics and media specialists and its count of abuses "
+                          "against journalists. Temper shows RSF's own figures and changes nothing."},
 }
-GRADE = {"gdelt": "C3", "wiki": "A1", "unhcr": "A2"}
-REQUIREMENT = {"gdelt": ["TP-PIR-1", "TP-EEI-1"], "wiki": ["TP-PIR-2", "TP-EEI-2"], "unhcr": ["TP-PIR-3", "TP-EEI-3"]}
-LANES = ("gdelt", "wiki", "unhcr")
+GRADE = {"gdelt": "C3", "wiki": "A1", "unhcr": "A2", "rsf": "B2"}
+REQUIREMENT = {"gdelt": ["TP-PIR-1", "TP-EEI-1"], "wiki": ["TP-PIR-2", "TP-EEI-2"], "unhcr": ["TP-PIR-3", "TP-EEI-3"],
+               "rsf": ["TP-PIR-4", "TP-EEI-4"]}
+LANES = ("gdelt", "wiki", "unhcr", "rsf")
 
 
 def rule(lane: str, r: dict) -> dict | None:
     """The anomaly a record meets, or None. `r` is a collected record (or an item's equivalent fields)."""
     cc = r.get("country")
+    if lane == "rsf":
+        return None
     if lane == "gdelt":
         if not gdelt.ind1(r):
             return None
@@ -122,7 +137,25 @@ def title(r: dict) -> str:
         return f"Protest reporting, {n}: {_num(r['protest_articles_7d'])} articles in 7 days"
     if r["lane"] == "wiki":
         return f"Attention, {n}: {_num(r['views_7d'])} Wikipedia views in 7 days"
+    if r["lane"] == "rsf":
+        v = r["press_freedom"]
+        return (f"Press freedom, {n}: RSF {v['edition']} score {rsf.en(v['score'])}, rank {v['rank']} of "
+                f"{v['ranked']}")
     return f"Displacement from {n}, end of {r['year']}"
+
+
+def rsf_summary(n: str, v: dict) -> str:
+    y = v["edition"]
+    s = (f"Reporters Without Borders (RSF) gives {n} a score of {rsf.en(v['score'])} out of 100 and rank {v['rank']} "
+         f"of {v['ranked']} in its {y} World Press Freedom Index.")
+    if v.get("score_prev") and v.get("rank_prev"):
+        s += (f" In the {y - 1} edition the score was {rsf.en(v['score_prev'])} and the rank {v['rank_prev']}; RSF "
+              f"lists the change as {rsf.en(v['score_evolution'])} in score and {v['rank_evolution']} in rank.")
+    else:
+        s += f" RSF lists no figures for {n} in the {y - 1} edition."
+    s += (" A higher score means more press freedom. The figures are RSF's own, shown unchanged "
+          f"(credit: {rsf.CREDIT}; non-commercial use).")
+    return s
 
 
 def summary(r: dict) -> str:
@@ -154,6 +187,8 @@ def summary(r: dict) -> str:
             bits.append("Unusual for the place (TP-IND-2): at least 20,000 views and at least 2.5 times the usual week.")
         bits.append("Views measure attention, of any cause, from English-language readers; not unrest.")
         return " ".join(bits)
+    if lane == "rsf":
+        return rsf_summary(n, r["press_freedom"])
     bits = [f"UNHCR counts {_num(r['displaced_abroad'])} people from {n} as refugees, asylum-seekers or others in "
             f"need of international protection at the end of {r['year']} ({_pct(r['displaced_abroad_change'])} on "
             f"the year before)"]
@@ -199,6 +234,11 @@ def feature(r: dict, generated: str) -> dict:
     if lane == "unhcr":
         times = {"event_start": f"{r['year']}-01-01T00:00:00Z", "event_end": f"{r['year']}-12-31T23:59:59Z"}
         as_of = f"{r['year']}-12-31T00:00:00Z"
+    elif lane == "rsf":
+        # The index is RSF's reading of the year before publication (published each spring); the edition's own
+        # year is what RSF names it by.
+        times = {"event_start": f"{int(r['year']) - 1}-01-01T00:00:00Z", "event_end": f"{r['year']}-12-31T23:59:59Z"}
+        as_of = r.get("retrieved_at") or generated
     else:
         times = {"event_start": _midnight(r["window"]["from"]), "event_end": _end(r["window"]["to"])}
         as_of = _end(r["window"]["to"])
@@ -206,12 +246,14 @@ def feature(r: dict, generated: str) -> dict:
         "contract": CONTRACT, "id": iid, "subject_id": iid, "program": PROGRAM, "kind": "observation",
         "tier": "anomaly" if hit else "routine",
         "status": "actual", "msg_type": "new", "human_review": "none", "us_person_data": "none",
-        "status_class": "reported" if lane == "unhcr" else "assessed", "product_category": "current",
+        "status_class": "reported" if lane in ("unhcr", "rsf") else "assessed",
+        "product_category": "baseline" if lane == "rsf" else "current",
         "published_at": generated, "title": title(r), "summary": summary(r),
         "data_as_of": as_of, "countries": [r["country"]], "precision_class": "country", "coverage_fraction": 1.0,
-        "pmesii_pt": ["social"] if lane != "wiki" else ["social", "information"],
-        "ie_aspect": ["human"] if lane != "wiki" else ["informational", "human"],
-        "ascope": ["people", "events"], "requirement_ids": REQUIREMENT[lane], "method_version": METHOD,
+        "pmesii_pt": {"wiki": ["social", "information"], "rsf": ["information", "political"]}.get(lane, ["social"]),
+        "ie_aspect": {"wiki": ["informational", "human"], "rsf": ["informational"]}.get(lane, ["human"]),
+        "ascope": ["organizations", "people"] if lane == "rsf" else ["people", "events"],
+        "requirement_ids": REQUIREMENT[lane], "method_version": METHOD,
         "sources": [src], "visual": {"type": "page", "url": f"{SITE}/#{iid}"}, **times,
     }
     if lane == "unhcr":
@@ -219,6 +261,8 @@ def feature(r: dict, generated: str) -> dict:
         props["displacement"] = {k: r.get(k) for k in (
             "year", "displaced_abroad", "displaced_abroad_prior_year", "displaced_abroad_change", "idps",
             "idps_prior_year", "idps_change")}
+    elif lane == "rsf":
+        props["press_freedom"] = dict(r["press_freedom"])
     elif lane == "gdelt":
         props["protest"] = {k: r.get(k) for k in (
             "window", "baseline_window", "articles_7d", "protest_articles_7d", "lead_protest_articles_7d",
@@ -266,6 +310,7 @@ def in_feed(r: dict) -> bool:
 
 def build_feed(records: list[dict], generated: str, health_record: dict | None = None) -> dict:
     feats = [feature(r, generated) for r in records if in_feed(r)]
+    press = any(r["lane"] == "rsf" for r in records)
     feats.sort(key=lambda f: (f["properties"]["tier"] == "anomaly", f["properties"]["data_as_of"],
                               f["properties"]["id"]), reverse=True)
     doc = {
@@ -274,14 +319,18 @@ def build_feed(records: list[dict], generated: str, health_record: dict | None =
         "licence": ("Temper's own text: CC BY 4.0 (The Intelligence Company). Each item keeps its source's terms: "
                     "GDELT Project, free use and redistribution with a citation and link to gdeltproject.org; "
                     "Wikimedia page views, CC0 1.0; UNHCR Refugee Population Statistics Database, CC BY 4.0 "
-                    "(https://www.unhcr.org/terms-use-datasets), figures as published with Temper's changes added."),
+                    "(https://www.unhcr.org/terms-use-datasets), figures as published with Temper's changes added."
+                    + (" RSF World Press Freedom Index: shared unchanged under RSF's terms (credit 'Reporters Without "
+                       "Borders / RSForg', no commercial use, no modification without RSF's consent)." if press else "")),
         "attribution": ("Temper, The Intelligence Company. Sources: The GDELT Project (https://www.gdeltproject.org/); "
-                        "Wikimedia Foundation page views; UNHCR Refugee Population Statistics Database."),
+                        "Wikimedia Foundation page views; UNHCR Refugee Population Statistics Database"
+                        + (f"; {rsf.CREDIT}." if press else ".")),
         "language_key": LANGUAGE_KEY,
         "note": ("Measurements only: no probability, no warning. Tier anomaly marks a count unusual for that place "
                  "against its own past (TP-IND-1 to TP-IND-3), not a warning. Protest counts are of articles GDELT "
                  "machine-coded, not of protests or protesters; page views measure attention of any cause; "
-                 "displacement figures are UNHCR's yearly counts."),
+                 "displacement figures are UNHCR's yearly counts; press-freedom items are RSF's own yearly index "
+                 "figures, unchanged and always tier routine."),
     }
     if health_record is not None:
         doc["health"] = health_record

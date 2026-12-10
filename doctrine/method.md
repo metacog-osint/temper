@@ -41,10 +41,16 @@ The thresholds below were **proposed on 25 Nov 2026 and are not yet adopted**; u
 - UNHCR's figures are yearly and revised. IDPs here are those of concern to UNHCR, not every IDP: IDMC's totals
   are larger, and UNHCR's copy of them (its idmc endpoint) is third-party data that UNHCR's terms do not let Temper
   reuse.
-- **Press freedom and civil-society pressure are not measured in this version.** CPJ's API is unavailable and its
-  data is no-derivatives; RSF forbids reproduction without consent; Freedom House allows non-commercial use with
-  no data-file terms; CIVICUS's licence may not cover its ratings; V-Dem is yearly and ShareAlike. Each needs a
-  decision or the publisher's answer (sources.json).
+- **Press freedom is RSF's reading, shown unchanged.** RSF's World Press Freedom Index scores each country yearly
+  from a survey of journalists, academics and media specialists and a tally of abuses. RSF's terms for the index
+  allow sharing it with the credit "Reporters Without Borders / RSForg", for non-commercial use and without
+  modification, so Temper shows each score, rank and RSF's own change exactly as in RSF's CSV (decimal commas shown
+  as points in prose and on the page), computes no threshold, ranking or composite from them, and never marks a
+  press-freedom item unusual. `check` fails a feed whose figures differ from the record or that lacks the credit.
+  The index is yearly (each spring); until the new edition is posted the lane shows the one before.
+- **Civil-society pressure is not measured in this version.** CPJ's API is unavailable and its data is
+  no-derivatives; Freedom House allows non-commercial use with no data-file terms; CIVICUS's licence may not cover
+  its ratings; V-Dem is yearly and ShareAlike. Each needs a decision or the publisher's answer (sources.json).
 - Not read: ACLED (account, non-commercial, no direct access to its content), IOM DTM (key, no licence found), IDMC
   (account, licence not confirmed).
 

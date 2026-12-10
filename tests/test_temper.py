@@ -1,4 +1,5 @@
-"""Offline tests: GDELT day records and weekly rows, Wikipedia attention, UNHCR displacement, the feed and check."""
+"""Offline tests: GDELT day records and weekly rows, Wikipedia attention, UNHCR displacement, RSF press freedom,
+the feed and check."""
 from __future__ import annotations
 
 import io
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from temper import feed, gdelt, unhcr, wiki  # noqa: E402
+from temper import feed, gdelt, rsf, unhcr, wiki  # noqa: E402
 import importlib.util  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("temper_cli", ROOT / "tools" / "temper.py")
@@ -187,6 +188,44 @@ class UnhcrTest(unittest.TestCase):
         self.assertEqual(feed.rule("unhcr", r)["indicator"], "TP-IND-3")
 
 
+class RsfTest(unittest.TestCase):
+    def setUp(self):
+        self.raw = (FIX / "rsf-2026-sample.csv").read_bytes()
+        self.ed = rsf.parse(self.raw, 2026)
+
+    def test_values_are_rsfs_own_strings(self):
+        fi = self.ed["countries"]["FI"]
+        self.assertEqual((fi["score"], fi["rank"], fi["score_prev"], fi["rank_prev"]), ("86,22", "6", "87,18", "5"))
+        self.assertEqual((fi["score_evolution"], fi["rank_evolution"]), ("-0,96", "-1"))
+        line = next(l for l in self.raw.decode("cp1252").splitlines() if l.startswith("FIN;"))
+        for v in (fi["score"], fi["score_prev"], fi["score_evolution"]):
+            self.assertIn(f";{v}", line)
+        self.assertEqual(self.ed["not_shown"], {"CSS": "OECS", "CTU": "Northern Cyprus (Occupied)"})
+        self.assertEqual(self.ed["ranked"], 6)
+
+    def test_item_shows_them_unchanged_with_the_credit(self):
+        recs, extra = rsf.build(self.ed)
+        self.assertEqual(extra["countries_listed"], 4)
+        r = next(x for x in recs if x["country"] == "FI")
+        r["retrieved_at"] = "2026-12-06T08:00:00Z"
+        p = feed.feature(r, "2026-12-06T09:00:00Z")["properties"]
+        self.assertEqual(p["press_freedom"], rsf.values(2026, 6, self.ed["countries"]["FI"]))
+        self.assertEqual(p["press_freedom"]["score"], "86,22")
+        self.assertIn("86.22", p["summary"])
+        self.assertIn(rsf.CREDIT, p["summary"])
+        self.assertEqual((p["tier"], p["status_class"], p["data_as_of"]), ("routine", "reported", "2026-12-06T08:00:00Z"))
+        self.assertIsNone(feed.rule("rsf", r))
+
+    def test_feed_header_carries_rsfs_terms_only_with_rsf_items(self):
+        recs, _ = rsf.build(self.ed)
+        doc = feed.build_feed(recs, "2026-12-06T09:00:00Z")
+        self.assertIn(rsf.CREDIT, doc["attribution"])
+        self.assertIn("no modification", doc["licence"])
+        doc = feed.build_feed([], "2026-12-06T09:00:00Z")
+        self.assertNotIn("RSF", doc["licence"])
+        self.assertNotIn(rsf.CREDIT, doc["attribution"])
+
+
 class EndToEnd(unittest.TestCase):
     NOW = "2026-11-26T06:00:00Z"
 
@@ -221,6 +260,10 @@ class EndToEnd(unittest.TestCase):
             if "year=2024" in url:
                 return (FIX / "unhcr_2024_sample.json").read_bytes()
             return b'{"items": [], "maxPages": 1}'
+        if "rsf.org" in url:
+            if "/2026.csv" in url:
+                return (FIX / "rsf-2026-sample.csv").read_bytes()
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
         raise AssertionError(url)
 
     def test_collect_build_check(self):
@@ -230,6 +273,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(snap["lanes"]["wiki"]["status"], "failed")
         # UNHCR's sample holds 2 origins, under the 100 floor.
         self.assertEqual(snap["lanes"]["unhcr"]["status"], "failed")
+        # RSF's sample holds 6 rows, under the 150 floor.
+        self.assertEqual(snap["lanes"]["rsf"]["status"], "failed")
         self.assertEqual(len(cli.load_days(self.tmp)), 91)
         ge = next(r for r in snap["records"]["gdelt"] if r["country"] == "GE")
         self.assertTrue(gdelt.ind1(ge))
@@ -243,17 +288,47 @@ class EndToEnd(unittest.TestCase):
         snap2 = cli.collect(self.tmp, getter=self.getter, now=self.NOW)
         self.assertEqual(snap2["extra"]["gdelt"]["files_read_this_run"], 0)
 
+    def test_rsf_lane_reads_last_years_edition_until_this_years_is_posted(self):
+        old = rsf.MIN_RANKED
+        rsf.MIN_RANKED = 1
+        try:
+            def getter(url, timeout):
+                if "/2027.csv" in url:
+                    raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+                return self.getter(url, timeout)
+            snap = cli.collect(self.tmp, getter=getter, only=["rsf"], now="2027-02-01T06:00:00Z")
+        finally:
+            rsf.MIN_RANKED = old
+        self.assertEqual(snap["lanes"]["rsf"]["status"], "ok", snap["lanes"]["rsf"])
+        self.assertEqual(snap["extra"]["rsf"]["edition"], 2026)
+        self.assertEqual(len(snap["records"]["rsf"]), 4)
+
     def test_feed_items_from_every_lane_pass_the_contract(self):
         first, last = wiki.span(date(2026, 11, 26))
         series = {(first + timedelta(days=i)).isoformat(): (5000 if i < 56 else 15000) for i in range(63)}
         a, _ = unhcr.parse((FIX / "unhcr_2025_sample.json").read_bytes())
         b, _ = unhcr.parse((FIX / "unhcr_2024_sample.json").read_bytes())
+        press, _ = rsf.build(rsf.parse((FIX / "rsf-2026-sample.csv").read_bytes(), 2026))
         snap = {"generated_at": self.NOW, "method_version": feed.METHOD,
                 "lanes": {k: {"status": "ok", "fetched_at": self.NOW, "items": 1} for k in feed.LANES},
                 "records": {"gdelt": [], "wiki": [wiki.record("GE", series, first, last)],
-                            "unhcr": unhcr.build(a, b, 2025)[0]}, "extra": {}}
+                            "unhcr": unhcr.build(a, b, 2025)[0], "rsf": press}, "extra": {}}
         cli.build_site(self.tmp, snap)
         self.assertEqual(cli.check_all(self.tmp), [])
+        doc = json.loads((self.tmp / "site" / "data" / "feed.geojson").read_text(encoding="utf-8"))
+        self.assertEqual(sum(1 for f in doc["features"] if f["properties"].get("press_freedom")), 4)
+
+    def test_check_catches_a_changed_rsf_figure(self):
+        press, _ = rsf.build(rsf.parse((FIX / "rsf-2026-sample.csv").read_bytes(), 2026))
+        snap = {"generated_at": self.NOW, "method_version": feed.METHOD,
+                "lanes": {"rsf": {"status": "ok", "fetched_at": self.NOW, "items": 4}},
+                "records": {"rsf": press}, "extra": {}}
+        cli.build_site(self.tmp, snap)
+        p = self.tmp / "site" / "data" / "feed.geojson"
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        doc["features"][0]["properties"]["press_freedom"]["score"] = "86.22"
+        p.write_text(json.dumps(doc), encoding="utf-8")
+        self.assertTrue(any("shown unchanged" in e for e in cli.check_all(self.tmp)))
 
     def test_terms_scan_catches_an_article_link(self):
         p = self.tmp / "x.json"

@@ -6,7 +6,7 @@
     python tools/temper.py check                 # registers, feed linter, rule recomputation, terms scan
 
 collect never falls back to made-up data. A lane that fails keeps its last good copy (from_previous) or stays
-empty, and the snapshot's "lanes" block says which. All three sources are keyless.
+empty, and the snapshot's "lanes" block says which. All four sources are keyless.
 
 The protest lane's day records are kept append-only in history/gdelt-days.jsonl (counts only), so the 12-week
 baseline survives a lost cache. On a first run it reads up to GDELT_MAX_FILES daily files (default 100) within
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "doctrine" / "kit" / "python"))
 
-from temper import feed, fetch, gdelt, places, unhcr, wiki  # noqa: E402
+from temper import feed, fetch, gdelt, places, rsf, unhcr, wiki  # noqa: E402
 from tic_doctrine import contract, registers  # noqa: E402
 from tic_doctrine.lint import check_header  # noqa: E402
 
@@ -197,7 +197,29 @@ def _lane_unhcr(root, raw_dir, now, getter):
     return {"records": records, "extra": extra, "data_as_of": f"{year}-12-31T00:00:00Z"}, recs
 
 
-LANE_FN = {"gdelt": _lane_gdelt, "wiki": _lane_wiki, "unhcr": _lane_unhcr}
+def _lane_rsf(root, raw_dir, now, getter):
+    """This year's edition, or last year's while this year's is not posted (404). The CSV is kept raw like every
+    other reply; the records carry RSF's own strings."""
+    today = _today(now)
+    for year in (today.year, today.year - 1):
+        try:
+            body, rec = fetch.fetch("rsf-index", rsf.URL.format(year=year), raw_dir, "csv", timeout=60, getter=getter)
+        except Exception as exc:  # noqa: BLE001
+            if _is_404(exc):
+                continue
+            raise
+        ed = rsf.parse(body, year)
+        if ed["ranked"] < rsf.MIN_RANKED:
+            raise ValueError(f"RSF's {year} file has {ed['ranked']} rows, fewer than {rsf.MIN_RANKED}")
+        records, extra = rsf.build(ed)
+        for r in records:
+            r["retrieved_at"] = rec["fetched_at"]
+        extra.update({"file": rec["url"], "sha256": rec["sha256"], "bytes": rec["bytes"]})
+        return {"records": records, "extra": extra, "data_as_of": rec["fetched_at"]}, [rec]
+    raise ValueError(f"no RSF index file for {today.year} or {today.year - 1}")
+
+
+LANE_FN = {"gdelt": _lane_gdelt, "wiki": _lane_wiki, "unhcr": _lane_unhcr, "rsf": _lane_rsf}
 
 
 def collect(root: Path = ROOT, getter=None, only: list[str] | None = None, now: str | None = None) -> dict:
@@ -285,7 +307,7 @@ ALLOWED_URL_PREFIXES = (
     "https://www.gdeltproject.org/", "https://data.gdeltproject.org/events/", "https://en.wikipedia.org/wiki/",
     "https://wikimedia.org/api/rest_v1/", "https://doc.wikimedia.org/", "https://www.unhcr.org/",
     "https://api.unhcr.org/", "https://temper.theintelligence.company", "https://theintelligence.company",
-    "https://github.com/metacog-osint/", "https://creativecommons.org/",
+    "https://github.com/metacog-osint/", "https://creativecommons.org/", "https://rsf.org/",
 )
 URL_IN_TEXT = re.compile(r"https?://[^\s\"'<>)\]\\]+")
 
@@ -307,11 +329,37 @@ def terms_scan(paths: list[Path]) -> list[str]:
 def item_rule(p: dict) -> dict | None:
     """The rule recomputed from a published item's own fields."""
     cc = (p.get("countries") or [""])[0]
+    if p.get("press_freedom") is not None:
+        return None
     if p.get("protest") is not None:
         return feed.rule("gdelt", {"country": cc, **p["protest"]})
     if p.get("attention") is not None:
         return feed.rule("wiki", {"country": cc, **p["attention"]})
     return feed.rule("unhcr", {"country": cc, **(p.get("displacement") or {})})
+
+
+def press_check(doc: dict, page_path: Path) -> list[str]:
+    """RSF's terms: its figures are shown unchanged and credited. Each press-freedom item must equal the record it
+    was built from (in the page's snapshot), and the feed must carry the credit and the terms."""
+    errs = []
+    press = [f["properties"] for f in doc.get("features", []) if (f.get("properties") or {}).get("press_freedom")]
+    if not press:
+        return errs
+    page = json.loads(page_path.read_text(encoding="utf-8")) if page_path.exists() else {"items": []}
+    rows = {i["id"]: i for i in page.get("items", []) if i.get("lane") == "rsf"}
+    for p in press:
+        r = rows.get(p["id"])
+        if r is None:
+            errs.append(f"{p['id']}: no RSF record behind this item")
+        elif p["press_freedom"] != r.get("press_freedom"):
+            errs.append(f"{p['id']}: RSF's figures differ from the record (they must be shown unchanged)")
+        if p.get("tier") != "routine":
+            errs.append(f"{p['id']}: a press-freedom item is always tier routine")
+    if rsf.CREDIT not in doc.get("attribution", ""):
+        errs.append(f"terms: the feed attribution must credit '{rsf.CREDIT}'")
+    if "no modification" not in doc.get("licence", ""):
+        errs.append("terms: the feed licence must state RSF's no-commercial, no-modification terms")
+    return errs
 
 
 def stale_lanes(snap: dict, now: str | None = None, max_age_h: float = 24.0) -> list[str]:
@@ -349,6 +397,7 @@ def check_all(root: Path = ROOT) -> list[str]:
             errs.append(f"{p.get('id')}: Temper publishes observations only, tier routine or anomaly")
         if (p.get("tier") == "anomaly") != bool(item_rule(p)):
             errs.append(f"{p.get('id')}: tier {p.get('tier')} does not match the TP-IND-1 to TP-IND-3 thresholds")
+    errs += press_check(doc, data / "snapshot.json")
     published = [data / "feed.geojson", data / "snapshot.json"]
     if (data / "ended.geojson").exists():
         published.append(data / "ended.geojson")
@@ -358,7 +407,8 @@ def check_all(root: Path = ROOT) -> list[str]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Temper: protest reporting (GDELT), attention (Wikipedia page views) "
-                                             "and displacement (UNHCR), each against the place's own past.")
+                                             "and displacement (UNHCR), each against the place's own past, and "
+                                             "RSF's press-freedom index, unchanged.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("collect")
     c.add_argument("--only", nargs="*", choices=LANES)

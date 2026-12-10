@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23142235'/%3E%3Cpath d='M6 22 L11 14 L15 19 L20 9 L26 17' fill='none' stroke='%23e3a83b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>Temper: unrest, attention and displacement</title>
-<meta name="description" content="Where protest reporting, public attention and displacement are unusual for the place: GDELT's coded protest events, English Wikipedia page views and UNHCR's displacement figures, each against the country's own past.">
+<meta name="description" content="Where protest reporting, public attention and displacement are unusual for the place: GDELT's coded protest events, English Wikipedia page views and UNHCR's displacement figures, each against the country's own past, with RSF's World Press Freedom Index shown unchanged.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tic-time.css">
 <link rel="stylesheet" href="tic-nav.css">
@@ -33,13 +33,13 @@
     <h1>Where protest reporting, public attention and displacement are unusual for the place.</h1>
     <p class="lede">Three measures for each country, each against its own past: how much of its news GDELT codes as
       protest, how many people read its English Wikipedia article, and how many of its people UNHCR counts as
-      displaced.</p>
+      displaced. Beside them, RSF's yearly press-freedom score and rank, as RSF publishes them.</p>
     <p class="small muted caveat">"Unusual" here means unusual against the place's own past, never a warning. A count
       of articles measures reporting, not the size of a protest; page views measure attention of any cause.
       <a href="doctrine/method.md">How Temper reads them</a>.</p>
     <p class="small provisional">First version. The thresholds that mark a row unusual (TP-IND-1 to TP-IND-3) are
-      proposals, not yet set. Press freedom and civil-society pressure are not measured yet: every source checked
-      needs its publisher's permission or a key.</p>
+      proposals, not yet set. Civil-society pressure is not measured yet: every source checked needs its publisher's
+      permission or a key.</p>
     <details class="terms" id="terms">
       <summary>Terms on this page</summary>
       <dl>
@@ -55,6 +55,9 @@
         <dt>UNHCR, displaced abroad, IDPs</dt><dd>The UN Refugee Agency. Displaced abroad sums refugees,
           asylum-seekers and other people in need of international protection from the country; IDPs are people
           displaced inside it whom UNHCR protects or assists.</dd>
+        <dt>RSF, World Press Freedom Index</dt><dd>Reporters Without Borders scores each country's press freedom
+          each year from 0 to 100 (higher is freer), from a survey of journalists, academics and media specialists
+          and its count of abuses against journalists, and ranks the countries by that score.</dd>
         <dt>TP-IND-1 to TP-IND-3</dt><dd>Temper's three indicators, one per tab: protest share (1), attention (2) and
           displacement (3).</dd>
       </dl>
@@ -97,6 +100,18 @@
     <div class="scroll"><table id="displacement" data-tic-fold data-tic-fold-find></table></div>
   </section>
   </div>
+  <div id="sec-press" data-tab-label="Press freedom">
+  <section class="card" aria-labelledby="pf-h">
+    <div class="card-head"><h2 id="pf-h">Press freedom: RSF's World Press Freedom Index</h2>
+      <p class="muted small" id="pf-note">Reporters Without Borders' score and rank for each country, and RSF's own
+        change from the edition before, exactly as RSF publishes them (decimal commas shown as points), lowest score
+        first. Temper adds no threshold, ranking or composite, so no row is marked unusual. Source:
+        <a href="https://rsf.org/en/index" rel="noopener">RSF World Press Freedom Index</a>. Credit: Reporters Without
+        Borders / RSForg; non-commercial use, no modification
+        (<a href="https://rsf.org/en/methodology-used-compiling-world-press-freedom-index-2026" rel="noopener">terms</a>).</p></div>
+    <div class="scroll"><table id="press" data-tic-fold data-tic-fold-find></table></div>
+  </section>
+  </div>
   <div id="sec-method" data-tab-label="Method">
   <section class="card" id="method" aria-labelledby="me-h">
     <div class="card-head"><h2 id="me-h">Method and licences</h2></div>
@@ -115,10 +130,15 @@
           <tr><td>UNHCR</td><td>The Refugee Population Statistics API: people displaced, by country of origin, latest
             year and the year before</td><td>CC BY 4.0 (<a href="https://www.unhcr.org/terms-use-datasets" rel="noopener">terms</a>).
             Source: UNHCR Refugee Population Statistics Database</td></tr>
+          <tr><td>Reporters Without Borders (RSF)</td><td>The World Press Freedom Index's yearly CSV: score, rank and
+            RSF's change from the edition before, for each country</td><td>Share with the credit "Reporters Without
+            Borders / RSForg"; no commercial use; no modification without RSF's consent
+            (<a href="https://rsf.org/en/methodology-used-compiling-world-press-freedom-index-2026" rel="noopener">terms</a>).
+            Shown unchanged</td></tr>
         </tbody>
       </table></div>
-      <p class="small">Not read: CPJ (API unavailable, no-derivatives licence), RSF's index (no reproduction without
-        consent), Freedom House and CIVICUS (terms to confirm), V-Dem (yearly, ShareAlike), ACLED (account and
+      <p class="small">Not read: CPJ (API unavailable, no-derivatives licence), Freedom House and CIVICUS (terms to
+        confirm), V-Dem (yearly, ShareAlike), ACLED (account and
         licence terms), IOM DTM and IDMC (keys, no licence found).</p>
       <h3>Collection</h3>
       <div id="lanes"></div>
