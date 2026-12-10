@@ -115,25 +115,52 @@ def _lane_gdelt(root, raw_dir, now, getter):
     return {"records": records, "extra": extra, "data_as_of": f"{last.isoformat()}T23:59:59Z"}, recs
 
 
+_sleep = time.sleep
+WIKI_PAUSE_S = 1.0       # one request a second (232 articles take about 4 minutes)
+WIKI_MAX_429 = 3         # Wikimedia's "too many requests": stop after this many instead of hammering on
+WIKI_RETRY_CAP_S = 120   # longest Retry-After honoured
+
+
+def _retry_after(exc: Exception) -> float:
+    h = getattr(exc, "headers", None)
+    try:
+        v = float(h.get("Retry-After")) if h is not None else 30.0
+    except (TypeError, ValueError):
+        v = 30.0
+    return max(1.0, min(v, WIKI_RETRY_CAP_S))
+
+
 def _lane_wiki(root, raw_dir, now, getter):
     first, last = wiki.span(_today(now))
-    records, recs, missing, errors = [], [], [], 0
+    records, recs, missing, errors, strikes = [], [], [], 0, 0
     for cc in places.attention_countries():
-        try:
-            body, rec = fetch.fetch("wikimedia-pageviews", wiki.url(cc, first, last), raw_dir, "json", timeout=30,
-                                    getter=getter, gz=True)
-        except Exception as exc:  # noqa: BLE001
-            if _is_404(exc):
-                missing.append(cc)
-                continue
-            errors += 1
-            if errors > 20:
-                raise
+        while True:
+            try:
+                body, rec = fetch.fetch("wikimedia-pageviews", wiki.url(cc, first, last), raw_dir, "json",
+                                        timeout=30, getter=getter, gz=True)
+                break
+            except Exception as exc:  # noqa: BLE001
+                if _is_404(exc):
+                    missing.append(cc)
+                    body = None
+                    break
+                if getattr(exc, "code", None) == 429:
+                    strikes += 1
+                    if strikes >= WIKI_MAX_429:
+                        raise
+                    _sleep(_retry_after(exc))   # honour Retry-After, then try this article again
+                    continue
+                errors += 1
+                if errors > 20:
+                    raise
+                body = None
+                break
+        if body is None:
             continue
         recs.append(rec)
         records.append(wiki.record(cc, wiki.parse(body), first, last))
         if getter is None:
-            time.sleep(0.05)   # one request at a time, as Wikimedia asks
+            _sleep(WIKI_PAUSE_S)   # one request at a time, as Wikimedia asks
     if len(records) < 150:
         raise ValueError(f"only {len(records)} articles read ({len(missing)} not found, {errors} errors)")
     extra = {"window_to": last.isoformat(), "articles_read": len(records), "not_found": missing,
@@ -287,6 +314,23 @@ def item_rule(p: dict) -> dict | None:
     return feed.rule("unhcr", {"country": cc, **(p.get("displacement") or {})})
 
 
+def stale_lanes(snap: dict, now: str | None = None, max_age_h: float = 24.0) -> list[str]:
+    """Lanes serving their last good copy for longer than max_age_h (or with no good copy at all)."""
+    now_dt = datetime.fromisoformat((now or fetch.now_utc()).replace("Z", "+00:00"))
+    out = []
+    for lane, st in (snap.get("lanes") or {}).items():
+        if st.get("status") != "failed":
+            continue
+        fa = st.get("fetched_at")
+        if not fa:
+            out.append(f"{lane}: failed and has no good copy ({st.get('error')})")
+            continue
+        age = (now_dt - datetime.fromisoformat(fa.replace("Z", "+00:00"))).total_seconds() / 3600
+        if age > max_age_h:
+            out.append(f"{lane}: serving a copy from {fa}, {age / 24:.1f} days old ({st.get('error')})")
+    return out
+
+
 def check_all(root: Path = ROOT) -> list[str]:
     errs = registers.check(root / "doctrine")
     regs = registers.ids(root / "doctrine")
@@ -320,6 +364,7 @@ def main(argv=None) -> int:
     c.add_argument("--only", nargs="*", choices=LANES)
     sub.add_parser("build")
     sub.add_parser("check")
+    sub.add_parser("stale", help="exit 1 when a lane has served its last good copy for more than a day")
     args = ap.parse_args(argv)
     if args.cmd == "collect":
         snap = collect(only=args.only)
@@ -331,6 +376,13 @@ def main(argv=None) -> int:
     if args.cmd == "build":
         print(f"Built site/ ({len(build_site(ROOT))} files).")
         return 0
+    if args.cmd == "stale":
+        snap_path = ROOT / "data" / "snapshot.json"
+        late = stale_lanes(json.loads(snap_path.read_text(encoding="utf-8"))) if snap_path.exists() else []
+        for m in late:
+            print(f"::error::Temper lane {m}")
+        print(f"Temper stale lanes: {len(late)}")
+        return 1 if late else 0
     if args.cmd == "check":
         errs = check_all(ROOT)
         for e in errs[:60]:

@@ -57,7 +57,7 @@ def record(cc: str, series: dict[str, int], first: date, last: date) -> dict:
     v7 = sum(series.get(d, 0) for d in win)
     read = sum(1 for d in base if d in series)
     vb = sum(series.get(d, 0) for d in base)
-    mean = vb / BASELINE_WEEKS
+    mean = vb / read * WINDOW_DAYS if read else 0.0   # per week, over the days actually read (not missing days as 0)
     enough = read >= len(base) - 7 and all(d in series for d in win)
     ratio = v7 / mean if (enough and mean > 0) else None
     title = places.wiki_title(cc)

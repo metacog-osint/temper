@@ -129,6 +129,45 @@ class WikiTest(unittest.TestCase):
         self.assertEqual(r["url"], "https://en.wikipedia.org/wiki/Georgia_(country)")
 
 
+class WikiRobustnessTest(unittest.TestCase):
+    def test_missing_baseline_days_not_counted_as_zero(self):
+        first, last = wiki.span(date(2026, 11, 26))
+        series = {}
+        for i in range((last - first).days + 1):
+            d = first + timedelta(days=i)
+            if i < 7:
+                continue   # 7 baseline days missing
+            series[d.isoformat()] = 1000 if (last - d).days >= 7 else 7000
+        r = wiki.record("GE", series, first, last)
+        self.assertTrue(r["enough"])
+        self.assertAlmostEqual(r["mean_per_week"], 7000.0)
+        self.assertAlmostEqual(r["ratio"], 7.0)
+
+    def test_429_honours_retry_after_and_stops(self):
+        calls, slept = [], []
+
+        def getter(url, timeout):
+            calls.append(url)
+            raise urllib.error.HTTPError(url, 429, "Too Many", {"Retry-After": "7"}, None)
+        old = cli._sleep
+        cli._sleep = slept.append
+        try:
+            with self.assertRaises(urllib.error.HTTPError):
+                cli._lane_wiki(Path(tempfile.mkdtemp()), None, "2026-11-26T00:00:00Z", getter)
+        finally:
+            cli._sleep = old
+        self.assertEqual(len(calls), cli.WIKI_MAX_429)
+        self.assertEqual(slept, [7.0] * (cli.WIKI_MAX_429 - 1))
+
+    def test_stale_lanes(self):
+        snap = {"lanes": {"wiki": {"status": "failed", "fetched_at": "2026-12-02T03:28:00Z", "error": "x"},
+                          "gdelt": {"status": "failed", "fetched_at": "2026-12-09T20:00:00Z", "error": "y"},
+                          "unhcr": {"status": "ok", "fetched_at": "2026-12-10T00:00:00Z"}}}
+        late = cli.stale_lanes(snap, "2026-12-10T03:00:00Z")
+        self.assertEqual(len(late), 1)
+        self.assertTrue(late[0].startswith("wiki"))
+
+
 class UnhcrTest(unittest.TestCase):
     def test_recorded_replies(self):
         a, _ = unhcr.parse((FIX / "unhcr_2025_sample.json").read_bytes())
