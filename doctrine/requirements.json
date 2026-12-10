@@ -66,9 +66,18 @@
    "id": "TP-PIR-4",
    "type": "pir",
    "parent": "TP-REQ-1",
-   "question": "Where are journalists and civil society under pressure? (Not collected in this version: every source checked needs permission or has no open access; see sources.json.)",
+   "question": "Where are journalists and civil society under pressure? (Press freedom: RSF's yearly index, shown unchanged. Civil-society pressure is not collected in this version; see sources.json.)",
    "series": [
-    "press_freedom_not_collected"
+    "rsf_press_freedom_index"
+   ]
+  },
+  {
+   "id": "TP-EEI-4",
+   "type": "eei",
+   "parent": "TP-PIR-4",
+   "question": "What score and rank does RSF give each country's press freedom this edition, and how did RSF record the change from the edition before?",
+   "series": [
+    "rsf_press_freedom_index"
    ]
   }
  ]

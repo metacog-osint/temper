@@ -38,7 +38,10 @@
     return '<svg class="spark" viewBox="0 0 ' + w + " " + h + '" role="img" aria-label="daily values">' + base + '<polyline points="' + pts + '"></polyline></svg>';
   }
 
-  var S, NAMES, protest = [], attention = [], displaced = [];
+  var S, NAMES, protest = [], attention = [], displaced = [], press = [];
+  // RSF writes decimal commas; the table shows the same figure with a point and changes nothing else.
+  function rsfn(v) { return v === null || v === undefined || v === "" ? "–" : String(v).replace(",", "."); }
+  function rsfScore(v) { var x = parseFloat(rsfn(v)); return isNaN(x) ? 1000 : x; }
   function cname(c) { return NAMES[c] || c; }
 
   function tiles() {
@@ -49,6 +52,7 @@
       ["Unusual attention (TP-IND-2)", num(attention.filter(ind2).length)],
       ["Displaced abroad, end of " + (eu.year || "–"), num(eu.displaced_abroad_total)],
       ["IDPs of concern to UNHCR", num(eu.idps_total)],
+      ["Countries in RSF's " + (((S.extra || {}).rsf || {}).edition || "–") + " press-freedom index", num(press.length)],
       ["Protest articles, all countries, 7 days", num(eg.protest_articles_7d_all)]
     ].map(function (t) { return '<div class="tile"><span class="k">' + esc(t[0]) + '</span><span class="v">' + esc(t[1]) + "</span></div>"; }).join("");
   }
@@ -95,8 +99,20 @@
     }).join("") + "</tbody>" : "<tbody><tr><td class='muted'>No UNHCR figures read yet.</td></tr></tbody>";
   }
 
+  function pressTable() {
+    var rows = press.slice().sort(function (a, b) { return rsfScore(a.press_freedom.score) - rsfScore(b.press_freedom.score); });
+    var y = rows.length ? rows[0].press_freedom.edition : null;
+    var head = "<thead><tr><th scope='col'>Country</th><th scope='col' class='num'>Score, " + esc(y) + "</th><th scope='col' class='num'>Rank</th><th scope='col' class='num'>Score, " + esc(y ? y - 1 : "") + "</th><th scope='col' class='num'>Rank, " + esc(y ? y - 1 : "") + "</th><th scope='col' class='num'>Change in score (RSF)</th><th scope='col' class='num'>Change in rank (RSF)</th></tr></thead>";
+    document.getElementById("press").innerHTML = rows.length ? head + "<tbody>" + rows.map(function (r) {
+      var v = r.press_freedom;
+      return '<tr id="' + esc(r.id) + '"><td>' + esc(cname(r.country)) + '</td><td class="num">' + esc(rsfn(v.score)) + '</td><td class="num">' + esc(rsfn(v.rank)) + " of " + esc(v.ranked) +
+        '</td><td class="num">' + esc(rsfn(v.score_prev)) + '</td><td class="num">' + esc(rsfn(v.rank_prev)) + '</td><td class="num">' + esc(rsfn(v.score_evolution)) +
+        '</td><td class="num">' + esc(rsfn(v.rank_evolution)) + "</td></tr>";
+    }).join("") + "</tbody>" : "<tbody><tr><td class='muted'>No RSF edition read yet.</td></tr></tbody>";
+  }
+
   function lanes() {
-    var label = { gdelt: "GDELT Event Database 1.0 daily files", wiki: "Wikimedia page views", unhcr: "UNHCR population statistics" };
+    var label = { gdelt: "GDELT Event Database 1.0 daily files", wiki: "Wikimedia page views", unhcr: "UNHCR population statistics", rsf: "RSF World Press Freedom Index" };
     var eg = (S.extra || {}).gdelt || {};
     document.getElementById("lanes").innerHTML = "<ul class='small'>" + Object.keys(S.lanes).map(function (k) {
       var l = S.lanes[k];
@@ -110,7 +126,7 @@
   }
 
   function render() {
-    tiles(); protestTable(); attentionTable(); displacementTable(); lanes();
+    tiles(); protestTable(); attentionTable(); displacementTable(); pressTable(); lanes();
     var eg = (S.extra || {}).gdelt || {};
     if (eg.window) {
       document.getElementById("pr-h").textContent = "Protest reporting, " + day(eg.window.from) + " to " + day(eg.window.to);
@@ -124,6 +140,7 @@
     protest = S.items.filter(function (i) { return i.lane === "gdelt"; });
     attention = S.items.filter(function (i) { return i.lane === "wiki" && i.in_feed; });
     displaced = S.items.filter(function (i) { return i.lane === "unhcr"; });
+    press = S.items.filter(function (i) { return i.lane === "rsf" && i.press_freedom; });
     document.getElementById("f-pr").addEventListener("input", protestTable);
     if (T && T.mountSettings) { T.mountSettings(document.getElementById("time-settings")); }
     if (T && T.onChange) { T.onChange(render); }
