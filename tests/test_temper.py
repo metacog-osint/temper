@@ -303,6 +303,16 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(snap["extra"]["rsf"]["edition"], 2026)
         self.assertEqual(len(snap["records"]["rsf"]), 4)
 
+    def test_unhcr_lane_waits_for_end_year_figures(self):
+        def getter(url, timeout):   # every year answers with 120 origins, as UNHCR does before the year's figures are out
+            codes = sorted(unhcr.iso.ALPHA3)[:120]
+            return json.dumps({"items": [{"coo_iso": c, "refugees": 20000} for c in codes], "maxPages": 1}).encode()
+        for now, year in (("2026-12-31T23:50:00Z", 2025), ("2027-01-01T00:41:00Z", 2025),
+                          ("2027-06-30T18:41:00Z", 2025), ("2027-07-01T00:41:00Z", 2026)):
+            snap = cli.collect(self.tmp, getter=getter, only=["unhcr"], now=now)
+            self.assertEqual(snap["lanes"]["unhcr"]["status"], "ok", snap["lanes"]["unhcr"])
+            self.assertEqual(snap["extra"]["unhcr"]["year"], year, now)
+
     def test_feed_items_from_every_lane_pass_the_contract(self):
         first, last = wiki.span(date(2026, 11, 26))
         series = {(first + timedelta(days=i)).isoformat(): (5000 if i < 56 else 15000) for i in range(63)}
