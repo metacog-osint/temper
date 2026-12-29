@@ -183,7 +183,10 @@ def _unhcr_year(year, raw_dir, getter):
 def _lane_unhcr(root, raw_dir, now, getter):
     today = _today(now)
     year, latest, recs = None, [], []
-    for y in (today.year - 1, today.year - 2):
+    # UNHCR answers for a year with mid-year figures before its end-year figures are out, so a year is asked for
+    # from July of the next one.
+    newest = today.year - (1 if today.month >= 7 else 2)
+    for y in (newest, newest - 1):
         latest, r = _unhcr_year(y, raw_dir, getter)
         recs += r
         if len(latest) >= 100:
